@@ -1,0 +1,305 @@
+{
+  "info": {
+    "name": "OrangeHRM API - Pruebas de Suficiencia",
+    "description": "Colección de pruebas de API REST para el examen de suficiencia. Utiliza DummyJSON como servidor equivalente a OrangeHRM (autenticación, gestión de empleados y usuarios, escenarios de error).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://dummyjson.com" },
+    { "key": "token",   "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticación",
+      "item": [
+        {
+          "name": "POST Login exitoso (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function() {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Respuesta contiene token de acceso', function() {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('accessToken');",
+                  "  pm.expect(json.accessToken).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set('token', json.accessToken);",
+                  "});",
+                  "pm.test('Token guardado en variables de colección', function() {",
+                  "  pm.expect(pm.collectionVariables.get('token')).to.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
+            "url": "https://dummyjson.com/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"emilys\", \"password\": \"emilyspass\", \"expiresInMins\": 30}"
+            }
+          }
+        },
+        {
+          "name": "POST Login con credenciales inválidas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function() {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Respuesta contiene mensaje de error', function() {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('message');",
+                  "  pm.expect(json.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
+            "url": "https://dummyjson.com/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"UsuarioInexistente\", \"password\": \"claveErronea\"}"
+            }
+          }
+        },
+        {
+          "name": "POST Login sin campos obligatorios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 por campos vacíos', function() {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Respuesta indica error de validación', function() {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('message');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
+            "url": "https://dummyjson.com/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"\", \"password\": \"\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Gestión de Empleados (PIM)",
+      "item": [
+        {
+          "name": "GET Lista de empleados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function() {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Respuesta tiene estructura correcta', function() {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('users');",
+                  "  pm.expect(json.users).to.be.an('array');",
+                  "});",
+                  "pm.test('Tiempo de respuesta menor a 3000ms', function() {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+                  "});",
+                  "pm.test('Content-Type es application/json', function() {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "url": "https://dummyjson.com/users?limit=10&skip=0"
+          }
+        },
+        {
+          "name": "GET Empleado por ID existente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function() {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Respuesta contiene datos del empleado', function() {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('id');",
+                  "  pm.expect(json).to.have.property('firstName');",
+                  "  pm.expect(json).to.have.property('lastName');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "url": "https://dummyjson.com/users/1"
+          }
+        },
+        {
+          "name": "GET Empleado con ID inexistente (error 404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404 Not Found', function() {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Respuesta indica recurso no encontrado', function() {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('message');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "url": "https://dummyjson.com/users/0"
+          }
+        },
+        {
+          "name": "GET Perfil sin token (error 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 401 Unauthorized - token inválido', function() {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('Respuesta indica error de autenticación', function() {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('message');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer token_invalido_xyz" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
+            "url": "https://dummyjson.com/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Gestión de Usuarios (Admin)",
+      "item": [
+        {
+          "name": "GET Lista de usuarios del sistema",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function() {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Respuesta contiene lista de usuarios', function() {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('users');",
+                  "  pm.expect(json.users).to.be.an('array');",
+                  "  pm.expect(json.users.length).to.be.greaterThan(0);",
+                  "});",
+                  "pm.test('Cada usuario tiene nombre y apellido', function() {",
+                  "  const json = pm.response.json();",
+                  "  const primerUsuario = json.users[0];",
+                  "  pm.expect(primerUsuario).to.have.property('firstName');",
+                  "  pm.expect(primerUsuario).to.have.property('lastName');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "https://dummyjson.com/users"
+          }
+        },
+        {
+          "name": "GET Buscar usuario por nombre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function() {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Resultado contiene usuarios encontrados', function() {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('users');",
+                  "  pm.expect(json.users).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "https://dummyjson.com/users/search?q=Emily"
+          }
+        }
+      ]
+    }
+  ]
+}
